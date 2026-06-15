@@ -1,0 +1,543 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// AUTH & ROLES
+// ============================================
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  password      String
+  avatar        String?
+  roleId        String   @default("content-manager")
+  role          Role     @relation(fields: [roleId], references: [id])
+  isActive      Boolean  @default(true)
+  lastLogin     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  auditLogs     AuditLog[]
+}
+
+model Role {
+  id          String   @id @default("super-admin")
+  name        String   @unique
+  description String?
+  permissions String   @default("[]")
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// PAGES & PAGE BUILDER
+// ============================================
+
+model Page {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String?
+  isPublished Boolean  @default(false)
+  parentId    String?
+  parent      Page?    @relation("PageHierarchy", fields: [parentId], references: [id])
+  children    Page[]   @relation("PageHierarchy")
+  sections    PageSection[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PageSection {
+  id        String   @id @default(cuid())
+  pageId    String
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  type      String
+  title     String?
+  content   String
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// FACULTIES & ACADEMIC STRUCTURE
+// ============================================
+
+model Faculty {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  coverImage   String?
+  description  String
+  deanName     String?
+  deanPhoto    String?
+  deanMessage  String?
+  contactEmail String?
+  contactPhone String?
+  website      String?
+  order        Int      @default(0)
+  isActive     Boolean  @default(true)
+  departments  Department[]
+  programs     Program[]
+  staff        StaffMember[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Department {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  description  String
+  headName     String?
+  headPhoto    String?
+  contactEmail String?
+  contactPhone String?
+  gallery      String?
+  facultyId    String
+  faculty      Faculty  @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  programs     Program[]
+  staff        StaffMember[]
+  order        Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Program {
+  id           String     @id @default(cuid())
+  name         String
+  slug         String     @unique
+  degreeType   String
+  duration     String?
+  fees         String?
+  requirements String?
+  curriculum   String?
+  description  String
+  facultyId    String?
+  faculty      Faculty?   @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  order        Int        @default(0)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+// ============================================
+// STAFF DIRECTORY
+// ============================================
+
+model StaffMember {
+  id           String     @id @default(cuid())
+  name         String
+  photo        String?
+  position     String
+  type         String     @default("professor")
+  biography    String?
+  email        String?
+  phone        String?
+  socialLinks  String?
+  facultyId    String?
+  faculty      Faculty?   @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  order        Int        @default(0)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+// ============================================
+// NEWS SYSTEM
+// ============================================
+
+model NewsCategory {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  color     String?
+  news      News[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model News {
+  id          String       @id @default(cuid())
+  title       String
+  slug        String       @unique
+  excerpt     String?
+  content     String
+  coverImage  String?
+  gallery     String?
+  isFeatured  Boolean      @default(false)
+  isPublished Boolean      @default(false)
+  publishedAt DateTime?
+  categoryId  String?
+  category    NewsCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags        String?
+  authorId    String?
+  views       Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+// ============================================
+// EVENTS SYSTEM
+// ============================================
+
+model EventLocation {
+  id        String   @id @default(cuid())
+  name      String
+  address   String?
+  mapUrl    String?
+  events    Event[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Event {
+  id             String        @id @default(cuid())
+  title          String
+  slug           String        @unique
+  description    String
+  coverImage     String?
+  gallery        String?
+  startDate      DateTime
+  endDate        DateTime?
+  locationId     String?
+  location       EventLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  registrationUrl String?
+  speakers       String?
+  isFeatured     Boolean       @default(false)
+  isPublished    Boolean       @default(false)
+  tags           String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+// ============================================
+// RESEARCH
+// ============================================
+
+model ResearchCenter {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  description  String
+  coverImage   String?
+  directorName String?
+  website      String?
+  contactEmail String?
+  isActive     Boolean  @default(true)
+  publications Publication[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Publication {
+  id              String        @id @default(cuid())
+  title           String
+  authors         String
+  abstract        String?
+  type            String        @default("journal")
+  journal         String?
+  year            Int
+  doi             String?
+  pdfUrl          String?
+  researchCenterId String?
+  researchCenter   ResearchCenter? @relation(fields: [researchCenterId], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+// ============================================
+// ADMISSIONS
+// ============================================
+
+model AdmissionInfo {
+  id        String   @id @default(cuid())
+  title     String
+  slug      String   @unique
+  content   String
+  type      String   @default("general")
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AdmissionForm {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  fileUrl     String
+  order       Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ============================================
+// CAREERS
+// ============================================
+
+model Career {
+  id             String   @id @default(cuid())
+  title          String
+  slug           String   @unique
+  description    String
+  requirements   String?
+  location       String?
+  type           String   @default("full-time")
+  department     String?
+  applicationUrl String?
+  deadline       DateTime?
+  isPublished    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// ============================================
+// FORMS BUILDER
+// ============================================
+
+model Form {
+  id              String   @id @default(cuid())
+  title           String
+  description     String?
+  slug            String   @unique
+  fields          String
+  successMessage  String?
+  submitButtonText String?
+  isActive        Boolean  @default(true)
+  submissions     FormSubmission[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model FormSubmission {
+  id        String   @id @default(cuid())
+  formId    String
+  form      Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  data      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// MEDIA LIBRARY
+// ============================================
+
+model MediaFolder {
+  id        String       @id @default(cuid())
+  name      String
+  parentId  String?
+  parent    MediaFolder?  @relation("FolderHierarchy", fields: [parentId], references: [id])
+  children  MediaFolder[] @relation("FolderHierarchy")
+  files     MediaFile[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model MediaFile {
+  id        String      @id @default(cuid())
+  name      String
+  url       String
+  type      String
+  mimeType  String
+  size      Int
+  width     Int?
+  height    Int?
+  alt       String?
+  tags      String?
+  folderId  String?
+  folder    MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+// ============================================
+// MENUS
+// ============================================
+
+model Menu {
+  id        String    @id @default(cuid())
+  name      String
+  location  String    @default("navbar")
+  items     MenuItem[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model MenuItem {
+  id       String    @id @default(cuid())
+  menuId   String
+  menu     Menu      @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  label    String
+  url      String?
+  pageId   String?
+  target   String?   @default("_self")
+  icon     String?
+  parentId String?
+  parent   MenuItem?  @relation("MenuItemHierarchy", fields: [parentId], references: [id])
+  children MenuItem[] @relation("MenuItemHierarchy")
+  order    Int        @default(0)
+  isActive Boolean    @default(true)
+}
+
+// ============================================
+// ANNOUNCEMENTS
+// ============================================
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  type      String   @default("info")
+  isPinned  Boolean  @default(false)
+  startDate DateTime
+  endDate   DateTime?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// TESTIMONIALS & PARTNERS
+// ============================================
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  position  String?
+  photo     String?
+  content   String
+  rating    Int      @default(5)
+  isActive  Boolean  @default(true)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Partner {
+  id        String   @id @default(cuid())
+  name      String
+  logo      String
+  website   String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// CONTACT
+// ============================================
+
+model CampusLocation {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  phone     String?
+  email     String?
+  mapUrl    String?
+  latitude  Float?
+  longitude Float?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// SEO
+// ============================================
+
+model SEO {
+  id              String   @id @default(cuid())
+  entityType      String
+  entityId        String   @unique
+  metaTitle       String?
+  metaDescription String?
+  keywords        String?
+  ogImage         String?
+  canonicalUrl    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ============================================
+// SETTINGS
+// ============================================
+
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}
+
+// ============================================
+// STATISTICS / COUNTERS
+// ============================================
+
+model Statistic {
+  id        String   @id @default(cuid())
+  label     String
+  value     String
+  icon      String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// HERO SECTIONS
+// ============================================
+
+model HeroSlide {
+  id              String   @id @default(cuid())
+  title           String
+  subtitle        String?
+  description     String?
+  backgroundImage String?
+  videoUrl        String?
+  ctaText         String?
+  ctaUrl          String?
+  order           Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

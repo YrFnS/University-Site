@@ -1,0 +1,8 @@
+export type { User, Role, DashboardStats } from './auth'
+export type { Faculty, Department, Program, StaffMember } from './academic'
+export type { NewsCategory, News, EventLocation, Event, Announcement, Testimonial, Partner } from './content'
+export type { CampusLocation, Career, ResearchCenter, Publication } from './campus'
+export type { Form, FormSubmission } from './forms'
+export type { MediaFile } from './media'
+export type { Page, PageSection, Menu, MenuItem } from './pages'
+export type { Settings, HeroSlide, Statistic } from './settings'
